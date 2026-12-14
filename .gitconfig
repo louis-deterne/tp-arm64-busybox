@@ -1,0 +1,9 @@
+[user]
+	email = louis.deterne@laplateforme.io
+	name = louis-deterne
+[credential "https://github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/usr/bin/gh auth git-credential

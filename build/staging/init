@@ -1,0 +1,39 @@
+#!/bin/sh
+# /init : premier processus (PID 1) lancé par le noyau depuis l'initramfs
+
+mount -t devtmpfs devtmpfs /dev
+if (: </dev/console) 2>/dev/null; then
+  exec 0</dev/console 1>/dev/console 2>&1
+fi
+mount -t proc     proc     /proc
+mount -t sysfs    sysfs    /sys
+mount -t tmpfs    tmpfs    /tmp
+hostname arm64-busybox
+ip link set lo up
+
+IFACE=""
+for t in 1 2 3 4 5 6 7 8 9 10; do
+  for i in /sys/class/net/*; do
+    n=${i##*/}
+    [ "$n" != lo ] && IFACE=$n && break
+  done
+  [ -n "$IFACE" ] && break
+  sleep 1
+done
+if [ -n "$IFACE" ]; then
+  ip link set "$IFACE" up
+  udhcpc -i "$IFACE" -b -t 5 -T 3 -s /usr/share/udhcpc/default.script
+  ntpd -p pool.ntp.org   # pas de RTC sur le Pi : heure récupérée par NTP
+else
+  echo "ATTENTION : aucune interface réseau détectée"
+fi
+
+httpd -h /var/www -c /etc/httpd.conf -u 33:33
+
+echo "=== Boot OK : $(uname -sr) sur $(uname -m) ==="
+
+while true; do
+  setsid cttyhack sh
+  echo "Shell terminé, relance..."
+  sleep 2
+done
